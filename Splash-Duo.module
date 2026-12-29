@@ -1,5 +1,5 @@
 #!name=开屏整合 · 三款重点版
-#!desc=304 个精确拦截域名，6 个 HTTPS 主机。两版选一，YouTube 单独保留。
+#!desc=304 个精确拦截域名，6 个开屏 HTTPS 主机。不含 YouTube，不加载远程脚本。
 #!homepage=https://github.com/Flonger/shadowrocket-splash
 #!raw-url=https://raw.githubusercontent.com/Flonger/shadowrocket-splash/main/Splash-Duo.module
 # SPDX-License-Identifier: GPL-3.0-only

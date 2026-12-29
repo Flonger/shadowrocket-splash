@@ -1,5 +1,5 @@
 #!name=开屏整合 · Plus + YouTube
-#!desc=304 个精确拦截域名，35 个开屏 HTTPS 主机。含 YouTube 过滤及固定版本响应脚本，请停用独立 YouTube 模块。
+#!desc=304 个精确拦截域名，35 个开屏 HTTPS 主机。YouTube 脚本自动更新 · 0936bba7，请停用独立 YouTube 模块。
 #!homepage=https://github.com/Flonger/shadowrocket-splash
 #!raw-url=https://raw.githubusercontent.com/Flonger/shadowrocket-splash/main/Splash-Plus.module
 # SPDX-License-Identifier: GPL-3.0-only

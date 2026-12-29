@@ -1,0 +1,245 @@
+[
+  {
+    "name": "红果短剧 · 仅两个广告服务，其他字节系应用也可能使用",
+    "hosts": [
+      "ads3-normal-lf.zijieapi.com",
+      "ads5-normal-lf.zijieapi.com"
+    ],
+    "path": "/",
+    "action": "reject-dict",
+    "sample": "/api/ad/union/sdk/get_ads/"
+  },
+  {
+    "name": "QQ 音乐 · 只拦截开屏素材",
+    "hosts": [
+      "y.gtimg.cn"
+    ],
+    "path": "/music/common/upload/t_splash_info/",
+    "action": "reject",
+    "sample": "/music/common/upload/t_splash_info/a.jpg"
+  },
+  {
+    "name": "哔哩哔哩 · 正常响应保留业务字段",
+    "hosts": [
+      "app.bilibili.com",
+      "app.biliapi.net",
+      "app.biliapi.com"
+    ],
+    "path": "/x/v2/splash/(?:brand/list|event/list2|list|show)/?(?:\\?|$)",
+    "jq": "if type == \"object\" and (.code == null or .code == 0) and (.data | type == \"object\") then .data |= (del(.account, .preload) | with_entries(if (.key == \"list\" or .key == \"event_list\" or .key == \"show\") and (.value | type == \"array\") then .value = [] elif .key == \"show\" and (.value | type == \"object\") then .value = {} else . end)) else . end",
+    "sample": "/x/v2/splash/list"
+  },
+  {
+    "name": "腾讯新闻",
+    "hosts": [
+      "r.inews.qq.com"
+    ],
+    "path": "/(?:getSplash|getFullScreenPic)/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/getSplash"
+  },
+  {
+    "name": "豆瓣",
+    "hosts": [
+      "api.douban.com"
+    ],
+    "path": "/v2/app_ads/splash/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/v2/app_ads/splash"
+  },
+  {
+    "name": "拼多多",
+    "hosts": [
+      "api.pinduoduo.com",
+      "api.yangkeduo.com"
+    ],
+    "path": "/api/cappuccino/splash/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/api/cappuccino/splash"
+  },
+  {
+    "name": "闲鱼",
+    "hosts": [
+      "acs.m.goofish.com"
+    ],
+    "path": "/gw/mtop\\.taobao\\.idlecommerce\\.splash\\.ads(?:/|\\?|$)",
+    "action": "reject-dict",
+    "sample": "/gw/mtop.taobao.idlecommerce.splash.ads/1.0/"
+  },
+  {
+    "name": "微博",
+    "hosts": [
+      "boot.biz.weibo.com"
+    ],
+    "path": "/v\\d+/ad/(?:preload|realtime)/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/v1/ad/preload"
+  },
+  {
+    "name": "微博预加载",
+    "hosts": [
+      "api.weibo.cn"
+    ],
+    "path": "/\\d+/ad/preload/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/2/ad/preload"
+  },
+  {
+    "name": "微博实时开屏",
+    "hosts": [
+      "bootrealtime.uve.weibo.com"
+    ],
+    "path": "/v\\d+/ad/realtime/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/v1/ad/realtime"
+  },
+  {
+    "name": "高德地图",
+    "hosts": [
+      "amap-aos-info-nogw.amap.com"
+    ],
+    "path": "/ws/aos/alimama/splash_screen(?:_rt)?/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/ws/aos/alimama/splash_screen_rt"
+  },
+  {
+    "name": "美团",
+    "hosts": [
+      "mall.meituan.com"
+    ],
+    "path": "/api/c/homepage/splash/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/api/c/homepage/splash"
+  },
+  {
+    "name": "大众点评",
+    "hosts": [
+      "mapi.dianping.com"
+    ],
+    "path": "/mapi/operating/loadsplashconfig/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/mapi/operating/loadsplashconfig"
+  },
+  {
+    "name": "百度贴吧",
+    "hosts": [
+      "c.tieba.baidu.com",
+      "tiebac.baidu.com"
+    ],
+    "path": "/c/f/ad/getSplashAd/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/c/f/ad/getSplashAd"
+  },
+  {
+    "name": "起点读书",
+    "hosts": [
+      "mage.if.qidian.com",
+      "magev6.if.qidian.com"
+    ],
+    "path": "/argus/api/v\\d+/client/getsplashscreen/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/argus/api/v4/client/getsplashscreen"
+  },
+  {
+    "name": "网易云音乐",
+    "hosts": [
+      "interface.music.163.com",
+      "interface3.music.163.com"
+    ],
+    "path": "/e?api/ad/loading/(?:get|current)/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/eapi/ad/loading/get"
+  },
+  {
+    "name": "去哪儿",
+    "hosts": [
+      "homefront.qunar.com"
+    ],
+    "path": "/front/splash/ad/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/front/splash/ad"
+  },
+  {
+    "name": "顺丰速运",
+    "hosts": [
+      "shopic.sf-express.com"
+    ],
+    "path": "/crm/mobile/common/flashscreen/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/crm/mobile/common/flashscreen"
+  },
+  {
+    "name": "转转",
+    "hosts": [
+      "app.zhuanzhuan.com"
+    ],
+    "path": "/zz/v2/zzlogic/getOpenScreen/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/zz/v2/zzlogic/getOpenScreen"
+  },
+  {
+    "name": "麦当劳",
+    "hosts": [
+      "api.mcd.cn"
+    ],
+    "path": "/bff/portal/home/splash/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/bff/portal/home/splash"
+  },
+  {
+    "name": "财联社",
+    "hosts": [
+      "api3.cls.cn"
+    ],
+    "path": "/v1/boot/ad/?(?:\\?|$)",
+    "action": "reject-dict",
+    "sample": "/v1/boot/ad"
+  },
+  {
+    "name": "京东 · 仅启动配置",
+    "hosts": [
+      "api.m.jd.com"
+    ],
+    "path": "/client\\.action\\?(?:[^&]*&)*functionId=start(?:&|$)",
+    "jq": "if type == \"object\" and (.code == null or .code == \"0\" or .code == 0) then (if (.images | type) == \"array\" then .images=[] else . end) | (if (.showTimesDaily | type) == \"number\" then .showTimesDaily=0 else . end) else . end",
+    "sample": "/client.action?functionId=start"
+  },
+  {
+    "name": "爱奇艺",
+    "hosts": [
+      "kjp.cupid.iqiyi.com",
+      "t7z.cupid.iqiyi.com"
+    ],
+    "path": "/mixer/?(?:\\?|$)",
+    "jq": "if type == \"object\" and .errorCode == 0 then del(.splashUiConfig,.splashLottieFile,.adSlots) else . end",
+    "sample": "/mixer"
+  },
+  {
+    "name": "什么值得买",
+    "hosts": [
+      "app-api.smzdm.com"
+    ],
+    "path": "/util/loading/?(?:\\?|$)",
+    "jq": "if type == \"object\" and .code == 0 and (.data | type) == \"object\" then del(.data.splash) else . end",
+    "sample": "/util/loading"
+  },
+  {
+    "name": "小红书",
+    "hosts": [
+      "edith.xiaohongshu.com",
+      "edith.rnote.com"
+    ],
+    "path": "/api/sns/v\\d+/system_service/splash_config/?(?:\\?|$)",
+    "jq": "if type == \"object\" and (.code == null or .code == 0) and (.data | type) == \"object\" then del(.data.splash,.data.loading_img) | (if (.data.ads_groups | type) == \"array\" then .data.ads_groups=[] else . end) else . end",
+    "sample": "/api/sns/v2/system_service/splash_config"
+  },
+  {
+    "name": "淘宝",
+    "hosts": [
+      "guide-acs.m.taobao.com"
+    ],
+    "path": "/gw/mtop\\.taobao\\.wireless\\.home\\.splash\\.awesome\\.get(?:/|\\?|$)",
+    "jq": "if type == \"object\" then (.. | objects | select(has(\"taobao-splash\")) | .[\"taobao-splash\"] | objects | .data | arrays) = [] else . end",
+    "sample": "/gw/mtop.taobao.wireless.home.splash.awesome.get/1.0/"
+  }
+]

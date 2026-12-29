@@ -1,0 +1,46 @@
+name: Refresh modules
+on:
+  schedule:
+    - cron: '23 20 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - 'rules.json'
+      - 'approved.txt'
+      - '.github/workflows/sync.yml'
+
+permissions:
+  contents: write
+concurrency:
+  group: splash-main
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch public lists and generate subscriptions
+        run: python3 scripts/update.py
+      - name: Check routing, matches and response handling
+        run: python3 scripts/check.py
+      - name: Publish only validated outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git add -- Splash-Duo.module Splash-Plus.module status.json
+          if git diff --cached --quiet; then
+            echo "No change needed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Refresh validated splash filters and review status"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:main

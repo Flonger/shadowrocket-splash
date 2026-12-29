@@ -10,7 +10,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
-    **youtube.SOURCES,
     "general": "akiralereal/ifansclub-toolkit/main/dist/shadowrocket/adblock.module",
     "drama": "akiralereal/ifansclub-toolkit/main/dist/shadowrocket/hongguo-loading-experimental.module",
     "startup": "osuphi/shadowrocket-startup-ads/main/StartupAds.module",
@@ -78,10 +77,10 @@ def select(inputs):
     return selected, pending
 
 
-def render(name, hosts, rules):
+def render(name, hosts, rules, rev):
     plus = name == "Plus"
     title = "Plus + YouTube" if plus else "三款重点版"
-    note = "含 YouTube 过滤及固定版本响应脚本，请停用独立 YouTube 模块。" if plus else "不含 YouTube，不加载远程脚本。"
+    note = f"YouTube 脚本自动更新 · {rev[:8]}，请停用独立 YouTube 模块。" if plus else "不含 YouTube，不加载远程脚本。"
     decrypt = sorted({h for r in rules for h in r["hosts"]})
     require(all(HOST.fullmatch(h) for h in decrypt), "No wildcard HTTPS hosts")
     require(not hosts.intersection(decrypt), "A rewrite would be shadowed")
@@ -115,17 +114,17 @@ def render(name, hosts, rules):
                 require(r["action"] in ("reject", "reject-dict"), "Invalid rewrite")
                 lines.append(pattern + " - " + r["action"])
     if plus:
-        lines += ["", "[Script]", youtube.HANDLER]
+        lines += ["", "[Script]", youtube.handler_line(rev)]
         decrypt += youtube.HOSTS
     lines += ["", "[MITM]", "hostname = %APPEND% " + ",".join(decrypt),
               "# END Splash-" + name]
     return "\n".join(lines) + "\n"
 
 
-def compile_modules(folder):
-    yt_status = youtube.verify(folder)
+def compile_modules(folder, yt_status):
+    yt_status = youtube.checked(yt_status)
     inputs = {key: (folder / key).read_text(encoding="utf-8-sig")
-              for key in SOURCES if key not in youtube.SOURCES}
+              for key in SOURCES}
     selected, pending = select(inputs)
     previous = ROOT / "Splash-Plus.module"
     if previous.exists():
@@ -143,7 +142,7 @@ def compile_modules(folder):
         "review_bili_paths": sorted(paths ^ known),
     }
     for name, rules in [("Duo", RULES[:3]), ("Plus", RULES)]:
-        data = render(name, selected, rules)
+        data = render(name, selected, rules, yt_status["script_commit"])
         (ROOT / f"Splash-{name}.module").write_text(data, encoding="utf-8")
     (ROOT / "status.json").write_text(json.dumps(status, indent=2) + "\n")
     print("Selected", len(selected), "domains. Pending review:", len(pending))
@@ -152,10 +151,12 @@ def compile_modules(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--offline", type=Path, help="Use a directory of cached inputs")
+    parser.add_argument("--tested", help="Release metadata from the isolated test job")
     opts = parser.parse_args()
+    pin = youtube.checked(json.loads(opts.tested)) if opts.tested else youtube.previous()
     if opts.offline:
-        compile_modules(opts.offline)
+        compile_modules(opts.offline, pin)
     else:
         with tempfile.TemporaryDirectory() as tmp:
             download(Path(tmp))
-            compile_modules(Path(tmp))
+            compile_modules(Path(tmp), pin)

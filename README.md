@@ -13,7 +13,7 @@
 
 ## Plus 中的 YouTube 处理
 
-- 来自 [iFansClub 的 YouTube 模块](https://github.com/akiralereal/ifansclub-toolkit/blob/main/dist/shadowrocket/youtube.module)。Plus 包含两条 UDP 规则、五条 URL 改写及一个二进制响应脚本。小火箭会按模块声明加载[固定版本脚本](https://github.com/akiralereal/ifansclub-toolkit/blob/0936bba72921a671409a162895147aba320c5c02/scripts/youtube-response.js)，无需再添加脚本或订阅。
+- 来自 [iFansClub 的 YouTube 模块](https://github.com/akiralereal/ifansclub-toolkit/blob/main/dist/shadowrocket/youtube.module)。Plus 包含两条 UDP 规则、五条 URL 改写及一个二进制响应脚本。脚本跟随上游正式模块自动更新。每次发布使用测试通过的提交地址，版本变化会更新 Plus 中的脚本链接。小火箭刷新远程模块时会拿到新链接，无需单独订阅或改地址。
 - 解密范围包含 `youtubei.googleapis.com`、`www.youtube.com`、`s.youtube.com` 和 `*.googlevideo.com`，排除 `redirector*.googlevideo.com`。脚本可读取和修改匹配的浏览、搜索、播放、相关推荐及 Shorts 响应，也会处理画中画与后台播放字段。未启用导航和账号设置处理。请在信任脚本与解密范围后使用。
 - 需要当前配置正确开启 HTTPS 解密和脚本加载。上游接口变动、网络状况和服务端投放均会影响结果。[YouTube 对广告拦截的说明](https://support.google.com/youtube/answer/14129599?hl=zh-Hans) 提示播放可能受限。要仅撤销 YouTube 合并，可改用[上一个 Plus 快照](https://raw.githubusercontent.com/Flonger/shadowrocket-splash/dbd3356e15ef091c5866faab0f60fac0b3f8279b/Splash-Plus.module)，该快照不再自动更新。
 
@@ -25,9 +25,13 @@
 
 ## 更新范围
 
-构建程序从公开文本提取精确域名，按集合去重，不执行上游代码。已有审核清单见 [approved.txt](approved.txt)。新增主机必须有广告特征、位于已审核的父域，并同时在候选源和交叉核对库出现。敏感服务、HTTPS 主机冲突、输入缺失、大量突变等检查会过滤候选或阻止发布。
+开屏规则生成器仅提取精确域名并去重。已有审核清单见 [approved.txt](approved.txt)。新增主机必须有广告特征、位于已审核的父域，并同时在候选源和交叉核对库出现。敏感服务、HTTPS 主机冲突、输入缺失、大量突变等检查会过滤候选或阻止发布。
 
-[status.json](status.json) 列出候选域名、B 站开屏路径差异和 YouTube 审核状态。每天核对上游模块和固定脚本的 SHA-256。若上游模块变化，工作流提示人工审核，继续使用已锁定版本。固定脚本校验失败则不发布。YouTube 部分在 [scripts/youtube.py](scripts/youtube.py) 中维护。新增 HTTPS 主机、正文处理和 URL 规则需人工审阅 [rules.json](rules.json) 后提交。前 3 条构成 Duo，Plus 使用全部并加入上述 YouTube 处理。变更后运行 `python3 scripts/update.py` 和 `python3 scripts/check.py`，依赖 Python 3.9+、curl 和 jq。测试覆盖构造的开屏、正常业务和异常响应样例，实际效果以应用版本及设备为准。
+[status.json](status.json) 列出候选域名、B 站开屏路径差异和 YouTube 当前脚本提交及校验值。
+
+YouTube 更新任务每天只从 iFansClub 正式模块读取脚本版本号，限定仓库和文件路径。在只读任务中检查脚本格式和异常网络调用，再用断网容器验证模拟播放、Shorts 和异常响应。通过后将版本号和校验值传给发布任务。脚本下载、校验或模拟失败时保留旧版本，下次自动重试，其他规则仍可更新。自动检测无法保证第三方脚本安全或真实广告拦截率。上游格式变化可能使更新暂停。
+
+YouTube 解密范围、URL 匹配和脚本触发接口固定在 [scripts/youtube.py](scripts/youtube.py)，不会随脚本自动扩大。新增 HTTPS 主机、正文处理和 URL 规则需人工审阅 [rules.json](rules.json) 后提交。前 3 条构成 Duo，Plus 使用全部并加入上述 YouTube 处理。本地运行 `python3 scripts/test_release.py`、`python3 scripts/update.py` 和 `python3 scripts/check.py`，依赖 Python 3.9+、curl 和 jq。本地默认沿用最近验证的脚本，自动升级由 Actions 执行。测试覆盖构造的开屏、正常业务和异常响应样例，实际效果以应用版本及设备为准。
 
 ## 数据来源和改动
 

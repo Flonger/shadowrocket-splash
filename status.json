@@ -3,8 +3,8 @@
   "domains": 304,
   "youtube": {
     "script_commit": "0936bba72921a671409a162895147aba320c5c02",
-    "module_sha256": "b1326097ec35fae26403a940a7d2943aa2c37ee2b389190e5a77d5f5299d5594",
-    "review_needed": false
+    "script_sha256": "0c3678c018065d1ba8400db3927de265bd40248bb1bcd1864c15168f44a83381",
+    "module_sha256": "b1326097ec35fae26403a940a7d2943aa2c37ee2b389190e5a77d5f5299d5594"
   },
   "review_domains": [],
   "review_bili_paths": []

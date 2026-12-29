@@ -5,6 +5,7 @@ import youtube
 from update import RULES, ROOT, render, MITM
 import os
 os.chdir(ROOT)
+rev = youtube.previous()["script_commit"]
 if not __debug__:
     raise RuntimeError("Run without -O")
 expected = json.loads(Path("status.json").read_text())["domains"]
@@ -26,7 +27,7 @@ for edition in ['Duo','Plus']:
     assert list(sec) == required + (['[Script]'] if plus else []) + ['[MITM]']
     assert not any(x in raw for x in ('ca-p12','enable=true','FINAL,','ca-passphrase'))
     if plus:
-        youtube.validate(sec)
+        youtube.validate(sec, rev)
         assert raw.count('script-path=') == 1 and raw.count('DOMAIN-SUFFIX') == 1
         sec['[Rule]'] = sec['[Rule]'][len(youtube.UDP):]
         sec['[URL Rewrite]'] = sec['[URL Rewrite]'][len(youtube.REWRITES):]
@@ -49,7 +50,7 @@ for edition in ['Duo','Plus']:
     assert len(blocked)==expected and not blocked.intersection(hosts) and len(sec['[Rule]'])==expected+2
     assert not any(x.endswith(('googlevideo.com','youtube.com','youtubei.googleapis.com')) for x in blocked)
     rules=RULES if edition=="Plus" else RULES[:3]
-    assert raw==render(edition, blocked, rules)
+    assert raw==render(edition, blocked, rules, rev)
     assert set(hosts)=={h for rule in rules for h in rule["hosts"]}
     if edition=="Duo":
         core=blocked

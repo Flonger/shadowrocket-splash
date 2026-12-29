@@ -1,14 +1,59 @@
-"""Reviewed iFansClub YouTube subset for Plus. Upstream changes require review."""
+"""Fixed YouTube routing policy and immutable, automatically tested script pins."""
 import hashlib
+import json
 import re
+from pathlib import Path
 
 REPO = "akiralereal/ifansclub-toolkit"
-REV = "0936bba72921a671409a162895147aba320c5c02"
-SCRIPT = f"{REPO}/{REV}/scripts/youtube-response.js"
-SCRIPT_URL = "https://raw.githubusercontent.com/" + SCRIPT
-SCRIPT_SHA256 = "0c3678c018065d1ba8400db3927de265bd40248bb1bcd1864c15168f44a83381"
-MODULE_SHA256 = "b1326097ec35fae26403a940a7d2943aa2c37ee2b389190e5a77d5f5299d5594"
-SOURCES = {"yt-module": REPO + "/main/dist/shadowrocket/youtube.module", "yt-script": SCRIPT}
+MODULE = REPO + "/main/dist/shadowrocket/youtube.module"
+SHA = re.compile(r"[0-9a-f]{40}")
+HASH = re.compile(r"[0-9a-f]{64}")
+PIN = re.compile(r"https://(?:toolkit\.ifansclub\.com/pinned/|raw\.githubusercontent\.com/"
+                 + re.escape(REPO) + r"/)([0-9a-f]{40})/scripts/youtube-response\.js")
+
+
+def revision(module):
+    # Only accept a single pinned response handler. Never import a remote URL or rule.
+    text = module.decode("utf-8-sig")
+    rows = [x.strip() for x in text.splitlines() if x.strip() and not x.lstrip().startswith(("#", ";"))]
+    paths = [x for x in rows if "script-path" in x.lower()]
+    if len(paths) != 1 or "type=http-response," not in paths[0]:
+        raise ValueError("Ambiguous upstream response handler")
+    refs = re.findall(r"(?:^|,)\s*script-path\s*=\s*([^,\s]+)", paths[0])
+    match = PIN.fullmatch(refs[0]) if len(refs) == 1 else None
+    if not match:
+        raise ValueError("Expected an immutable iFansClub YouTube release")
+    return match[1]
+
+
+def resource(rev):
+    if not SHA.fullmatch(rev):
+        raise ValueError("Bad YouTube commit")
+    return f"{REPO}/{rev}/scripts/youtube-response.js"
+
+
+def checked(record):
+    keys = ("script_commit", "script_sha256", "module_sha256")
+    if not all(check.fullmatch(record[key]) for key, check in zip(keys, (SHA, HASH, HASH))):
+        raise ValueError("Malformed release record")
+    return {key: record[key] for key in keys}
+
+
+def previous():
+    rec = json.loads((Path(__file__).resolve().parents[1] / "status.json").read_text())["youtube"]
+    return checked(rec)
+
+
+def metadata(module, script):
+    rec = checked(dict(script_commit=revision(module),
+                       script_sha256=hashlib.sha256(script).hexdigest(),
+                       module_sha256=hashlib.sha256(module).hexdigest()))
+    old = previous()
+    if rec["script_commit"] == old["script_commit"] and rec["script_sha256"] != old["script_sha256"]:
+        raise ValueError("Content changed at an existing immutable URL")
+    return rec
+
+
 # Exclude redirectors before the wildcard, matching the upstream exclusion.
 HOSTS = ["-redirector*.googlevideo.com", "*.googlevideo.com", "s.youtube.com",
          "www.youtube.com", "youtubei.googleapis.com"]
@@ -26,29 +71,19 @@ REWRITES = [
 # Do not invoke the guide or account settings handlers.
 PATTERN = (r"^https://youtubei\.googleapis\.com/youtubei/v1/"
            r"(?:browse|next|player|search|reel/reel_watch_sequence|get_watch)/?(?:[?#]|$)")
-HANDLER = ("flonger_yt_response=type=http-response,pattern=" + PATTERN
-           + ",requires-body=1,max-size=-1,binary-body-mode=1,script-path="
-           + SCRIPT_URL + ',argument="{}"')
 
 
-def verify(folder):
-    """Do not execute any remote content or publish unseen remote rules."""
-    digest = hashlib.sha256((folder / "yt-script").read_bytes()).hexdigest()
-    if digest != SCRIPT_SHA256:
-        raise ValueError("YouTube response script differs from the reviewed version")
-    latest = hashlib.sha256((folder / "yt-module").read_bytes()).hexdigest()
-    if latest != MODULE_SHA256:
-        print("::warning::YouTube source changed. Review required. Keeping pinned rules.")
-    return {"script_commit": REV, "module_sha256": latest, "review_needed": latest != MODULE_SHA256}
+def handler_line(rev):
+    return ("flonger_yt_response=type=http-response,pattern=" + PATTERN
+            + ",requires-body=1,max-size=-1,binary-body-mode=1,script-path="
+            + "https://raw.githubusercontent.com/" + resource(rev) + ',argument="{}"')
 
 
-def validate(sections):
+def validate(sections, rev):
     """Ensure Plus has precisely the allowed script, hosts and URL actions."""
-    assert sections["[Script]"] == [HANDLER]
+    assert sections["[Script]"] == [handler_line(rev)]
     assert sections["[Rule]"][:len(UDP)] == UDP
     assert sections["[URL Rewrite]"][:len(REWRITES)] == REWRITES
-    assert re.fullmatch(r"https://raw\.githubusercontent\.com/akiralereal/ifansclub-toolkit/"
-                        r"[0-9a-f]{40}/scripts/youtube-response\.js", SCRIPT_URL)
     handler = re.compile(PATTERN)
     base = "https://youtubei.googleapis.com/youtubei/v1/"
     for path in ("browse", "next", "player", "search", "reel/reel_watch_sequence", "get_watch"):

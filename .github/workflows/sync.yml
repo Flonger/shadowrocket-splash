@@ -12,14 +12,33 @@ on:
       - '.github/workflows/sync.yml'
 
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: splash-main
   cancel-in-progress: false
 
 jobs:
-  publish:
+  youtube:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    outputs:
+      pin: ${{ steps.test.outputs.pin }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test_release.py
+      - name: Prepare isolated test runtime
+        run: docker pull node:22-alpine
+      - name: Check upstream pin and simulate player and Shorts offline
+        id: test
+        run: python3 scripts/candidate.py
+  publish:
+    needs: youtube
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -27,7 +46,17 @@ jobs:
         with:
           persist-credentials: false
       - name: Fetch public lists and generate subscriptions
-        run: python3 scripts/update.py
+        env:
+          RESULT: ${{ needs.youtube.result }}
+          TESTED: ${{ needs.youtube.outputs.pin }}
+        run: |
+          set -eu
+          if [ "$RESULT" = success ] && [ -n "$TESTED" ]; then
+            python3 scripts/update.py --tested "$TESTED"
+          else
+            echo "::warning::YouTube test unavailable, keeping the last successful pin."
+            python3 scripts/update.py
+          fi
       - name: Check routing, matches and response handling
         run: python3 scripts/check.py
       - name: Publish only validated outputs

@@ -1,15 +1,21 @@
-# Shadowrocket 开屏整合
+# Shadowrocket 开屏与 YouTube 过滤
 
 [![每日更新](https://github.com/Flonger/shadowrocket-splash/actions/workflows/sync.yml/badge.svg)](https://github.com/Flonger/shadowrocket-splash/actions/workflows/sync.yml)
 
-两版选一，复制链接到小火箭「配置 → 模块 → ＋」。保存并启用远程模块，无需替换配置文件。首页「全局路由」选「配置」，重新连接。已从文本粘贴过本地版的用户，请先停用旧副本和重复的去广告模块。YouTube 模块单独保留。
+想同时过滤开屏和 YouTube 广告，只订阅 **Plus**。复制下表的链接到小火箭「配置 → 模块 → ＋」。保存并启用远程模块，无需替换配置文件。首页「全局路由」选「配置」，重新连接。已从文本粘贴过本地版的用户，请先停用旧副本和重复的去广告模块。已有 Plus 订阅请直接刷新，看到「开屏整合 · Plus + YouTube」后关闭独立 YouTube 模块。
 
-| 订阅 | 适用范围 | HTTPS 主机 |
+| 订阅 | 适用范围 | HTTPS 解密范围 |
 | --- | --- | ---: |
-| [Plus 多应用版](https://raw.githubusercontent.com/Flonger/shadowrocket-splash/main/Splash-Plus.module) | 另含京东、淘宝、拼多多、小红书、微博、网易云音乐等 | 35 |
-| [Duo 重点版](https://raw.githubusercontent.com/Flonger/shadowrocket-splash/main/Splash-Duo.module) | B 站、QQ 音乐、红果短剧 | 6 |
+| [Plus + YouTube](https://raw.githubusercontent.com/Flonger/shadowrocket-splash/main/Splash-Plus.module) | 含三款重点应用、YouTube、京东、淘宝、拼多多、小红书、微博、网易云音乐等 | 35 个开屏主机及以下 YouTube 范围 |
+| [Duo 重点版](https://raw.githubusercontent.com/Flonger/shadowrocket-splash/main/Splash-Duo.module) | B 站、QQ 音乐、红果短剧 | 6 个主机，无 YouTube 脚本 |
 
-两版的通用域名拦截和三款重点应用规则相同。域名规则可能影响其他使用同一服务的应用。URL 和正文重写依赖当前配置的 HTTPS 解密，解密覆盖同一主机的其他请求。启用前请检查模块末尾的主机名单。订阅不包含证书、节点、远程执行脚本或 DNS 设置。小火箭断开时规则不再处理流量，本地已有广告也不会被删除。
+两版的通用域名拦截和三款重点应用规则相同。域名规则可能影响其他使用同一服务的应用。URL 和正文重写依赖当前配置的 HTTPS 解密，解密覆盖同一主机的其他请求。启用前请检查模块末尾的主机名单。订阅不包含证书、节点或 DNS 设置。小火箭断开时规则不再处理流量，本地已有广告也不会被删除。
+
+## Plus 中的 YouTube 处理
+
+- 来自 [iFansClub 的 YouTube 模块](https://github.com/akiralereal/ifansclub-toolkit/blob/main/dist/shadowrocket/youtube.module)。Plus 包含两条 UDP 规则、五条 URL 改写及一个二进制响应脚本。小火箭会按模块声明加载[固定版本脚本](https://github.com/akiralereal/ifansclub-toolkit/blob/0936bba72921a671409a162895147aba320c5c02/scripts/youtube-response.js)，无需再添加脚本或订阅。
+- 解密范围包含 `youtubei.googleapis.com`、`www.youtube.com`、`s.youtube.com` 和 `*.googlevideo.com`，排除 `redirector*.googlevideo.com`。脚本可读取和修改匹配的浏览、搜索、播放、相关推荐及 Shorts 响应，也会处理画中画与后台播放字段。未启用导航和账号设置处理。请在信任脚本与解密范围后使用。
+- 需要当前配置正确开启 HTTPS 解密和脚本加载。上游接口变动、网络状况和服务端投放均会影响结果。[YouTube 对广告拦截的说明](https://support.google.com/youtube/answer/14129599?hl=zh-Hans) 提示播放可能受限。要仅撤销 YouTube 合并，可改用[上一个 Plus 快照](https://raw.githubusercontent.com/Flonger/shadowrocket-splash/dbd3356e15ef091c5866faab0f60fac0b3f8279b/Splash-Plus.module)，该快照不再自动更新。
 
 ## 更新与回退
 
@@ -19,9 +25,9 @@
 
 ## 更新范围
 
-程序从公开文本提取精确域名，按集合去重，不执行上游代码。已有审核清单见 [approved.txt](approved.txt)。新增主机必须有广告特征、位于已审核的父域，并同时在候选源和交叉核对库出现。敏感服务、HTTPS 主机冲突、输入缺失、大量突变等检查会过滤候选或阻止发布。
+构建程序从公开文本提取精确域名，按集合去重，不执行上游代码。已有审核清单见 [approved.txt](approved.txt)。新增主机必须有广告特征、位于已审核的父域，并同时在候选源和交叉核对库出现。敏感服务、HTTPS 主机冲突、输入缺失、大量突变等检查会过滤候选或阻止发布。
 
-[status.json](status.json) 列出候选域名和 B 站开屏路径差异。新增 HTTPS 主机、正文处理和 URL 规则需人工审阅 [rules.json](rules.json) 后提交。前 3 条构成 Duo，Plus 使用全部。变更后运行 `python3 scripts/update.py` 和 `python3 scripts/check.py`，依赖 Python 3.9+、curl 和 jq。测试覆盖构造的开屏、正常业务和异常响应样例，实际效果以应用版本及设备为准。
+[status.json](status.json) 列出候选域名、B 站开屏路径差异和 YouTube 审核状态。每天核对上游模块和固定脚本的 SHA-256。若上游模块变化，工作流提示人工审核，继续使用已锁定版本。固定脚本校验失败则不发布。YouTube 部分在 [scripts/youtube.py](scripts/youtube.py) 中维护。新增 HTTPS 主机、正文处理和 URL 规则需人工审阅 [rules.json](rules.json) 后提交。前 3 条构成 Duo，Plus 使用全部并加入上述 YouTube 处理。变更后运行 `python3 scripts/update.py` 和 `python3 scripts/check.py`，依赖 Python 3.9+、curl 和 jq。测试覆盖构造的开屏、正常业务和异常响应样例，实际效果以应用版本及设备为准。
 
 ## 数据来源和改动
 

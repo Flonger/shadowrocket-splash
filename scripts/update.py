@@ -1,5 +1,6 @@
 """Compile two static Shadowrocket modules from the reviewed rules and public host lists."""
 import argparse
+import youtube
 import json
 import re
 import subprocess
@@ -9,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
+    **youtube.SOURCES,
     "general": "akiralereal/ifansclub-toolkit/main/dist/shadowrocket/adblock.module",
     "drama": "akiralereal/ifansclub-toolkit/main/dist/shadowrocket/hongguo-loading-experimental.module",
     "startup": "osuphi/shadowrocket-startup-ads/main/StartupAds.module",
@@ -77,23 +79,29 @@ def select(inputs):
 
 
 def render(name, hosts, rules):
-    title = "多应用版" if name == "Plus" else "三款重点版"
+    plus = name == "Plus"
+    title = "Plus + YouTube" if plus else "三款重点版"
+    note = "含 YouTube 过滤及固定版本响应脚本，请停用独立 YouTube 模块。" if plus else "不含 YouTube，不加载远程脚本。"
     decrypt = sorted({h for r in rules for h in r["hosts"]})
     require(all(HOST.fullmatch(h) for h in decrypt), "No wildcard HTTPS hosts")
     require(not hosts.intersection(decrypt), "A rewrite would be shadowed")
     lines = [
         "#!name=开屏整合 · " + title,
-        f"#!desc={len(hosts)} 个精确拦截域名，{len(decrypt)} 个 HTTPS 主机。两版选一，YouTube 单独保留。",
+        f"#!desc={len(hosts)} 个精确拦截域名，{len(decrypt)} 个开屏 HTTPS 主机。{note}",
         "#!homepage=https://github.com/Flonger/shadowrocket-splash",
         "#!raw-url=https://raw.githubusercontent.com/Flonger/shadowrocket-splash/main/Splash-" + name + ".module",
         "# SPDX-License-Identifier: GPL-3.0-only",
         "# Sources and changes: https://github.com/Flonger/shadowrocket-splash/blob/main/README.md",
         "", "[Rule]",
     ]
+    if plus:
+        lines += ["# YouTube · iFansClub (GPL v3), reviewed subset", *youtube.UDP]
     lines += [f"AND,((DOMAIN,{h}),(PROTOCOL,UDP)),REJECT" for h in sorted(DRAMA)]
     lines += [f"DOMAIN,{h},REJECT" for h in sorted(hosts)]
     for body in (False, True):
         lines += ["", "[Body Rewrite]" if body else "[URL Rewrite]"]
+        if plus and not body:
+            lines += youtube.REWRITES
         for r in rules:
             if ("jq" in r) != body:
                 continue
@@ -106,13 +114,18 @@ def render(name, hosts, rules):
             else:
                 require(r["action"] in ("reject", "reject-dict"), "Invalid rewrite")
                 lines.append(pattern + " - " + r["action"])
+    if plus:
+        lines += ["", "[Script]", youtube.HANDLER]
+        decrypt += youtube.HOSTS
     lines += ["", "[MITM]", "hostname = %APPEND% " + ",".join(decrypt),
               "# END Splash-" + name]
     return "\n".join(lines) + "\n"
 
 
 def compile_modules(folder):
-    inputs = {key: (folder / key).read_text(encoding="utf-8-sig") for key in SOURCES}
+    yt_status = youtube.verify(folder)
+    inputs = {key: (folder / key).read_text(encoding="utf-8-sig")
+              for key in SOURCES if key not in youtube.SOURCES}
     selected, pending = select(inputs)
     previous = ROOT / "Splash-Plus.module"
     if previous.exists():
@@ -125,6 +138,7 @@ def compile_modules(folder):
     status = {
         "checked_month_utc": datetime.now(timezone.utc).strftime("%Y-%m"),
         "domains": len(selected),
+        "youtube": yt_status,
         "review_domains": pending,
         "review_bili_paths": sorted(paths ^ known),
     }

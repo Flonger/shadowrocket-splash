@@ -1,4 +1,23 @@
 {
+  "plus_domains": [
+    "ads0-normal-lf.zijieapi.com",
+    "ads0-normal-lq.zijieapi.com",
+    "ads1-normal-lf.zijieapi.com",
+    "ads1-normal-lq.zijieapi.com",
+    "ads2-normal-lf.zijieapi.com",
+    "ads2-normal-lq.zijieapi.com",
+    "ads4-normal-lf.zijieapi.com",
+    "ads4-normal-lq.zijieapi.com",
+    "api.mixpanel.com",
+    "app-measurement.com",
+    "data.flurry.com",
+    "log0-applog-lf.fqnovel.com",
+    "log3-applog-lf.fqnovel.com",
+    "log5-applog-lf.fqnovel.com",
+    "rtlog3-applog-lf.fqnovel.com",
+    "rtlog5-applog-lf.fqnovel.com",
+    "www.google-analytics.com"
+  ],
   "checked_month_utc": "2027-01",
   "domains": 304,
   "youtube": {

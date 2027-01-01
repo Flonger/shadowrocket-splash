@@ -68,7 +68,7 @@ REWRITES = [
     r"^https?://(?:www|s)\.youtube\.com/(?:pagead|ptracking) _ reject-200",
     r"^https?://s\.youtube\.com/api/stats/qoe\?adcontext _ reject-200",
 ]
-# Do not invoke the guide or account settings handlers.
+# Navigation has a separate optional handler. Do not match account settings.
 PATTERN = (r"^https://youtubei\.googleapis\.com/youtubei/v1/"
            r"(?:browse|next|player|search|reel/reel_watch_sequence|get_watch)/?(?:[?#]|$)")
 
@@ -76,7 +76,7 @@ PATTERN = (r"^https://youtubei\.googleapis\.com/youtubei/v1/"
 def handler_line(rev):
     return ("flonger_yt_response=type=http-response,pattern=" + PATTERN
             + ",requires-body=1,max-size=-1,binary-body-mode=1,script-path="
-            + "https://raw.githubusercontent.com/" + resource(rev) + ',argument="{}"')
+            + "https://raw.githubusercontent.com/" + resource(rev) + ',argument={"captionLang":"{{{字幕语言}}}"}')
 
 
 def validate(sections, rev):

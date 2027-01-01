@@ -1,6 +1,7 @@
 """Compile two static Shadowrocket modules from the reviewed rules and public host lists."""
 import argparse
 import youtube
+import plus as extras
 import json
 import re
 import subprocess
@@ -37,6 +38,14 @@ def require(ok, message):
 
 
 def download(folder):
+    for key, path in extras.SOURCES.items():
+        try:
+            data = subprocess.check_output(["curl", "-q", "-fsS", "--proto", "=https",
+                "--max-time", "25", "--max-filesize", "100000", "--retry", "1",
+                "https://raw.githubusercontent.com/" + path])
+            (folder / key).write_bytes(data)
+        except subprocess.CalledProcessError:
+            print("::warning::Optional source unavailable:", key)
     for key, path in SOURCES.items():
         print("Fetching", key, flush=True)
         subprocess.run(["curl", "-q", "--proto", "=https", "--fail", "--silent",
@@ -68,7 +77,7 @@ def select(inputs):
     parents = {h.partition('.')[2] for h in approved if h.count('.') >= 2}
     added = {h for h in (candidates & catalog) - approved if AD_LABEL.match(h)
              and h.partition('.')[2] in parents and h.count('.') >= 2}
-    selected = ((candidates | catalog) & approved | added) - MITM
+    selected = ((candidates | catalog) & approved | added) - MITM - extras.ALLOWED - extras.HOSTS
     require(all(HOST.fullmatch(h) for h in selected), "Invalid hostname")
     require(not any(h == p or h.endswith('.' + p) for h in selected for p in PROTECT),
             "Protected host conflict")
@@ -77,7 +86,7 @@ def select(inputs):
     return selected, pending
 
 
-def render(name, hosts, rules, rev):
+def render(name, hosts, rules, rev, active=None):
     plus = name == "Plus"
     title = "Plus + YouTube" if plus else "三款重点版"
     note = f"YouTube 脚本自动更新 · {rev[:8]}，请停用独立 YouTube 模块。" if plus else "不含 YouTube，不加载远程脚本。"
@@ -115,6 +124,7 @@ def render(name, hosts, rules, rev):
                 lines.append(pattern + " - " + r["action"])
     if plus:
         lines += ["", "[Script]", youtube.handler_line(rev)]
+        extras.build(lines,hosts,decrypt,rev,active)
         decrypt += youtube.HOSTS
     lines += ["", "[MITM]", "hostname = %APPEND% " + ",".join(decrypt),
               "# END Splash-" + name]
@@ -134,7 +144,10 @@ def compile_modules(folder, yt_status):
     paths = set(re.findall(r'case "/x/v2/splash/([a-z0-9/]{1,50})"', inputs["bili"]))
     require(paths, "Bilibili reference changed format")
     known = {"show","list","event/list2","brand/list"}
+    prior = json.loads((ROOT / "status.json").read_text()).get("plus_domains", extras.ALLOWED)
+    active = extras.refresh(folder, prior)
     status = {
+        "plus_domains": active,
         "checked_month_utc": datetime.now(timezone.utc).strftime("%Y-%m"),
         "domains": len(selected),
         "youtube": yt_status,
@@ -142,7 +155,7 @@ def compile_modules(folder, yt_status):
         "review_bili_paths": sorted(paths ^ known),
     }
     for name, rules in [("Duo", RULES[:3]), ("Plus", RULES)]:
-        data = render(name, selected, rules, yt_status["script_commit"])
+        data = render(name, selected, rules, yt_status["script_commit"], active)
         (ROOT / f"Splash-{name}.module").write_text(data, encoding="utf-8")
     (ROOT / "status.json").write_text(json.dumps(status, indent=2) + "\n")
     print("Selected", len(selected), "domains. Pending review:", len(pending))

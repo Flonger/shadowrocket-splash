@@ -2,12 +2,15 @@ import re,json,subprocess
 from pathlib import Path
 from urllib.parse import urlsplit
 import youtube
+import plus as extras
+from check_plus import verify
 from update import RULES, ROOT, render, MITM
 import os
 os.chdir(ROOT)
 rev = youtube.previous()["script_commit"]
 if not __debug__:
     raise RuntimeError("Run without -O")
+active = json.loads(Path('status.json').read_text())['plus_domains']
 expected = json.loads(Path("status.json").read_text())["domains"]
 assert len(MITM)==35
 assert len({h for r in RULES[:3] for h in r["hosts"]})==6
@@ -24,11 +27,15 @@ for edition in ['Duo','Plus']:
         else:sec[section].append(line)
     plus = edition == "Plus"
     required = ['[Rule]', '[URL Rewrite]', '[Body Rewrite]']
-    assert list(sec) == required + (['[Script]'] if plus else []) + ['[MITM]']
+    assert list(sec) == required + (['[Header Rewrite]', '[Map Local]', '[Script]'] if plus else []) + ['[MITM]']
     assert not any(x in raw for x in ('ca-p12','enable=true','FINAL,','ca-passphrase'))
     if plus:
+        verify(raw,sec,rev,active,core,MITM)
+        sec['[Script]']=sec['[Script]'][:1]
+        sec['[Rule]']=sec['[Rule]'][:-len(active)]
+        sec['[URL Rewrite]']=sec['[URL Rewrite]'][:-len(extras.REJECT)]
         youtube.validate(sec, rev)
-        assert raw.count('script-path=') == 1 and raw.count('DOMAIN-SUFFIX') == 1
+        assert raw.count('DOMAIN-SUFFIX') == 1
         sec['[Rule]'] = sec['[Rule]'][len(youtube.UDP):]
         sec['[URL Rewrite]'] = sec['[URL Rewrite]'][len(youtube.REWRITES):]
     else:
@@ -38,6 +45,9 @@ for edition in ['Duo','Plus']:
     if plus:
         assert hosts[-5:] == ['-redirector*.googlevideo.com','*.googlevideo.com','s.youtube.com','www.youtube.com','youtubei.googleapis.com']
         hosts=hosts[:-5]
+        extra=sorted(extras.HOSTS-MITM)
+        assert hosts[-len(extra):]==extra
+        hosts=hosts[:-len(extra)]
     assert len(hosts)==len(set(hosts)) and all(re.fullmatch('[a-z0-9.-]+',x) for x in hosts)
     blocked=set(); udp=set()
     for l in sec['[Rule]']:
@@ -50,7 +60,7 @@ for edition in ['Duo','Plus']:
     assert len(blocked)==expected and not blocked.intersection(hosts) and len(sec['[Rule]'])==expected+2
     assert not any(x.endswith(('googlevideo.com','youtube.com','youtubei.googleapis.com')) for x in blocked)
     rules=RULES if edition=="Plus" else RULES[:3]
-    assert raw==render(edition, blocked, rules, rev)
+    assert raw==render(edition, blocked, rules, rev, active)
     assert set(hosts)=={h for rule in rules for h in rule["hosts"]}
     if edition=="Duo":
         core=blocked

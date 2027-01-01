@@ -3,13 +3,13 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const script = new vm.Script(fs.readFileSync(0, 'utf8'));
-function run(path, bytes) {
+function run(path, bytes, args={captionLang:'zh-Hans'}) {
   const context = vm.createContext({}, {codeGeneration:{strings:false, wasm:false}});
   vm.runInContext(`
     const $request={url:"https://youtubei.googleapis.com/youtubei/v1/${path}", headers:{"user-agent":"youtube"}};
     const $response={body:Uint8Array.from(${JSON.stringify(bytes)})};
     const results=[], $done=x=>results.push(x?.body?[...x.body]:null);
-    const $argument="{}", $persistentStore={read(){return null},write(){return true}};
+    const $argument=${JSON.stringify(JSON.stringify(args))}, $persistentStore={read(){return null},write(){return true}};
     const console={log(){}};
     let network=false;
     const $httpClient=new Proxy({}, {get(){network=true;throw Error("No network")}});
@@ -62,4 +62,17 @@ assert.deepEqual(fields(fields(fields(result)[2])[1])[139608561],field(16,[]));
 assert(result.length<=normal.length);
 assert.equal(run("player",[255,255]),null);
 for(const name of ["browse","next","search"]) assert.equal(run(name,[]),null);
+// Use the actual script on a player with a source subtitle and a long unknown field.
+const txt=t=>Array.from(Buffer.from(t));
+const track=field(1,[...field(1,txt("https://www.youtube.com/api/timedtext?lang=en&v=test")),...field(4,txt("en"))]);
+const captions=field(10,field(51621377,[...track,...field(2)]));
+const withTrack=[...player,...captions];
+const mapped=run("player",withTrack);
+verify(mapped);
+assert(Buffer.from(mapped).includes(Buffer.from("&tlang=zh-Hans")));
+assert(!Buffer.from(run("player",withTrack,{captionLang:"off"})).includes(Buffer.from("&tlang=")));
+const tab=id=>field(1,field(117501096,field(1,txt(id))));
+const guide=field(4,field(117866661,["FEshorts","FEuploads","FEhome"].flatMap(tab)));
+const nav=Buffer.from(run("guide",guide,{blockShorts:true,blockUpload:false,blockImmersive:false}));
+assert(!nav.includes('FEshorts') && nav.includes('FEhome') && nav.includes('FEuploads'));
 console.log("PASS");
